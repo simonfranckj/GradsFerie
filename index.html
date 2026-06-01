@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Grads — Ferieoverblik 2025</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --smos:  #7F77DD; --smos-light: #EEEDFE;
+    --simfj: #1D9E75; --simfj-light: #E1F5EE;
+    --kird:  #D85A30; --kird-light:  #FAECE7;
+    --jusl:  #D4537E; --jusl-light:  #FBEAF0;
+    --jusa:  #378ADD; --jusa-light:  #E6F1FB;
+    --osth:  #BA7517; --osth-light:  #FAEEDA;
+    --bg: #FAFAF8; --surface: #FFFFFF; --border: #E8E6E0;
+    --text: #2C2C2A; --muted: #888780; --subtle: #B4B2A9;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); padding: 2rem 1.5rem 4rem; min-height: 100vh; }
+  .wrapper { max-width: 980px; margin: 0 auto; }
+
+  .top { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; }
+  .top h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; }
+  .top h1 span { color: var(--muted); font-weight: 300; }
+  .top p { font-size: 0.8rem; color: var(--muted); text-align: right; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-bottom: 2rem; }
+  .legend-pill { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; font-weight: 500; padding: 5px 12px; border-radius: 999px; border: 1px solid transparent; cursor: pointer; transition: all 0.15s; }
+  .legend-pill .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-pill.dim { opacity: 0.25; }
+
+  .month-section { margin-bottom: 2.5rem; }
+  .month-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.6rem; }
+
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-head { font-size: 0.7rem; font-weight: 600; color: var(--subtle); text-align: center; padding: 4px 0; letter-spacing: 0.04em; }
+  .day { min-height: 64px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 5px 6px; position: relative; overflow: hidden; transition: box-shadow 0.15s; }
+  .day:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.07); z-index: 2; }
+  .day.weekend { background: #F5F4F0; }
+  .day.empty { background: transparent; border-color: transparent; }
+  .day-num { font-size: 0.7rem; color: var(--muted); font-weight: 500; margin-bottom: 3px; font-family: 'DM Mono', monospace; }
+  .bars { display: flex; flex-direction: column; gap: 2px; }
+  .bar { font-size: 0.62rem; font-weight: 600; border-radius: 3px; padding: 2px 4px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.02em; transition: opacity 0.15s; }
+  .bar[data-person="SMOS"]  { background: var(--smos); }
+  .bar[data-person="SIMFJ"] { background: var(--simfj); }
+  .bar[data-person="KIRD"]  { background: var(--kird); }
+  .bar[data-person="JUSL"]  { background: var(--jusl); }
+  .bar[data-person="JUSA"]  { background: var(--jusa); }
+  .bar[data-person="OSTH"]  { background: var(--osth); }
+
+  .tt { position: fixed; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.8rem; z-index: 100; pointer-events: none; display: none; min-width: 200px; box-shadow: 0 8px 24px rgba(0,0,0,0.10); }
+  .tt.show { display: block; }
+  .tt-row { margin-bottom: 6px; }
+  .tt-row:last-child { margin-bottom: 0; }
+  .tt-name { font-weight: 600; margin-bottom: 1px; }
+  .tt-sub { color: var(--muted); font-size: 0.75rem; }
+  .tt-sub strong { color: var(--text); font-weight: 500; }
+
+  .print-note { font-size: 0.72rem; color: var(--muted); margin-top: 3rem; text-align: center; }
+  @media print { .tt, .legend-pill { pointer-events: none; } }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="top">
+    <h1>Team Grads <span>— Ferieoverblik 2025</span></h1>
+    <p>Klik på en person i legenden for at fremhæve</p>
+  </div>
+
+  <div class="legend" id="legend"></div>
+  <div id="cal-area"></div>
+  <p class="print-note">Genereret til Team Grads · opdater Excel-filen på SharePoint og upload ny version ved ændringer</p>
+</div>
+
+<div class="tt" id="tt"></div>
+
+<script>
+const PEOPLE = [
+  { id:'SMOS',  name:'Sara',   role:'Leder' },
+  { id:'SIMFJ', name:'Simon',  role:'' },
+  { id:'KIRD',  name:'Kirsa',  role:'' },
+  { id:'JUSL',  name:'Julie',  role:'' },
+  { id:'JUSA',  name:'Julia',  role:'' },
+  { id:'OSTH',  name:'Oscar',  role:'' },
+];
+
+const COLORS = { SMOS:'#7F77DD', SIMFJ:'#1D9E75', KIRD:'#D85A30', JUSL:'#D4537E', JUSA:'#378ADD', OSTH:'#BA7517' };
+const LIGHTS = { SMOS:'#EEEDFE', SIMFJ:'#E1F5EE', KIRD:'#FAECE7', JUSL:'#FBEAF0', JUSA:'#E6F1FB', OSTH:'#FAEEDA' };
+
+const HOLIDAYS = [
+  {p:'SMOS',  s:[2025,7,17], e:[2025,7,20], sub:'RIBH/JOEG/CMHO'},
+  {p:'SMOS',  s:[2025,7,27], e:[2025,8,13], sub:'RIBH/JOEG/CMHO'},
+  {p:'SIMFJ', s:[2025,7,2],  e:[2025,7,3],  sub:'JUSA'},
+  {p:'SIMFJ', s:[2025,7,13], e:[2025,7,29], sub:'KIRD'},
+  {p:'KIRD',  s:[2025,7,1],  e:[2025,7,1],  sub:'SIMFJ'},
+  {p:'KIRD',  s:[2025,7,2],  e:[2025,7,3],  sub:'JUSA'},
+  {p:'KIRD',  s:[2025,7,6],  e:[2025,7,6],  sub:'SIMFJ'},
+  {p:'KIRD',  s:[2025,8,3],  e:[2025,8,7],  sub:'SIMFJ'},
+  {p:'KIRD',  s:[2025,8,19], e:[2025,8,21], sub:'SIMFJ'},
+  {p:'KIRD',  s:[2025,9,14], e:[2025,9,18], sub:'SIMFJ'},
+  {p:'JUSL',  s:[2025,7,3],  e:[2025,7,3],  sub:'JUSA'},
+  {p:'JUSL',  s:[2025,7,6],  e:[2025,7,10], sub:'SIMFJ'},
+  {p:'JUSL',  s:[2025,7,20], e:[2025,7,31], sub:'KIRD'},
+  {p:'JUSA',  s:[2025,7,20], e:[2025,8,7],  sub:'OSTH + resten af teamet'},
+  {p:'OSTH',  s:[2025,7,20], e:[2025,7,24], sub:'KIRD'},
+];
+
+const dayMap = {};
+HOLIDAYS.forEach(h => {
+  let d = new Date(h.s[0], h.s[1]-1, h.s[2]);
+  const end = new Date(h.e[0], h.e[1]-1, h.e[2]);
+  while (d <= end) {
+    const k = `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    if (!dayMap[k]) dayMap[k] = [];
+    dayMap[k].push({p: h.p, sub: h.sub});
+    d.setDate(d.getDate()+1);
+  }
+});
+
+const pName = {}; PEOPLE.forEach(p => pName[p.id] = p.name);
+
+// Legend
+const legEl = document.getElementById('legend');
+PEOPLE.forEach(p => {
+  const pill = document.createElement('div');
+  pill.className = 'legend-pill';
+  pill.dataset.pid = p.id;
+  pill.style.background = LIGHTS[p.id];
+  pill.style.borderColor = COLORS[p.id] + '44';
+  pill.innerHTML = `<span class="dot" style="background:${COLORS[p.id]}"></span>${p.name}${p.role ? ' · ' + p.role : ''}`;
+  pill.addEventListener('click', () => toggleFilter(p.id));
+  legEl.appendChild(pill);
+});
+
+let activeFilter = null;
+function toggleFilter(pid) {
+  activeFilter = activeFilter === pid ? null : pid;
+  document.querySelectorAll('.legend-pill').forEach(el => {
+    el.classList.toggle('dim', activeFilter && el.dataset.pid !== activeFilter);
+  });
+  document.querySelectorAll('.bar').forEach(bar => {
+    bar.style.opacity = (!activeFilter || bar.dataset.person === activeFilter) ? '1' : '0.15';
+  });
+}
+
+// Calendar
+const MONTHS = [{y:2025,m:7,l:'Juli 2025'},{y:2025,m:8,l:'August 2025'},{y:2025,m:9,l:'September 2025'}];
+const DAYS = ['Man','Tir','Ons','Tor','Fre','Lør','Søn'];
+const area = document.getElementById('cal-area');
+const tt = document.getElementById('tt');
+
+MONTHS.forEach(({y,m,l}) => {
+  const sec = document.createElement('div'); sec.className = 'month-section';
+  const lbl = document.createElement('div'); lbl.className = 'month-label'; lbl.textContent = l;
+  sec.appendChild(lbl);
+  const grid = document.createElement('div'); grid.className = 'cal';
+  DAYS.forEach(d => { const h = document.createElement('div'); h.className = 'cal-head'; h.textContent = d; grid.appendChild(h); });
+
+  const firstWD = new Date(y, m-1, 1).getDay();
+  const offset = firstWD === 0 ? 6 : firstWD - 1;
+  const dim = new Date(y, m, 0).getDate();
+  for (let i = 0; i < offset; i++) { const e = document.createElement('div'); e.className = 'day empty'; grid.appendChild(e); }
+
+  for (let d = 1; d <= dim; d++) {
+    const dow = new Date(y, m-1, d).getDay();
+    const isWE = dow === 0 || dow === 6;
+    const cell = document.createElement('div');
+    cell.className = 'day' + (isWE ? ' weekend' : '');
+    const num = document.createElement('div'); num.className = 'day-num'; num.textContent = d;
+    cell.appendChild(num);
+    const k = `${y}-${m}-${d}`;
+    const entries = dayMap[k] || [];
+    if (entries.length) {
+      const barsEl = document.createElement('div'); barsEl.className = 'bars';
+      entries.forEach(e => {
+        const bar = document.createElement('div');
+        bar.className = 'bar'; bar.dataset.person = e.p;
+        bar.textContent = pName[e.p] || e.p;
+        barsEl.appendChild(bar);
+      });
+      cell.appendChild(barsEl);
+      cell.addEventListener('mouseenter', ev => {
+        let html = '';
+        const seen = new Set();
+        entries.forEach(e => {
+          if (seen.has(e.p)) return; seen.add(e.p);
+          html += `<div class="tt-row"><div class="tt-name" style="color:${COLORS[e.p]}">${pName[e.p]} (${e.p})</div><div class="tt-sub">Afløses af: <strong>${e.sub}</strong></div></div>`;
+        });
+        tt.innerHTML = html; tt.classList.add('show');
+        moveTT(ev);
+      });
+      cell.addEventListener('mousemove', moveTT);
+      cell.addEventListener('mouseleave', () => tt.classList.remove('show'));
+    }
+    grid.appendChild(cell);
+  }
+  sec.appendChild(grid);
+  area.appendChild(sec);
+});
+
+function moveTT(ev) {
+  const x = ev.clientX + 16, y = ev.clientY + 16;
+  const w = tt.offsetWidth || 210, h = tt.offsetHeight || 80;
+  tt.style.left = Math.min(x, window.innerWidth  - w - 8) + 'px';
+  tt.style.top  = Math.min(y, window.innerHeight - h - 8) + 'px';
+}
+</script>
+</body>
+</html>
